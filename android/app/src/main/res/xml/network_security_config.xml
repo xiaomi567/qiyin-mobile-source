@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  防抓包 / 防中间人：
+  · Android 7.0(API24)+ 默认只信任系统预置 CA，用户手动安装 / 导入的
+    Charles、Fiddler、HttpCanary、Burp 证书默认不被信任，HTTPS 抓包解不开。
+    这里显式写死 system，避免个别 ROM / 配置把它放宽到 user CA。
+  · 不声明任何 <debug-overrides> / user 信任锚，堵住 MT 管理器改 XML
+    加 user 证书信任的常见抓包手法。
+  · cleartextTrafficPermitted 保持 true：大量音源 / 聚合源脚本仍走 HTTP
+    明文接口，禁掉会让 QQ / 酷狗 / 网易云 / JOOX 取流全部失败。
+    明文流量本身不承载会员凭证，会员 / 授权校验一律 HTTPS。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
