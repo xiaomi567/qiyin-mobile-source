@@ -1,0 +1,130 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- 流光律动：系统 Visualizer 采集本机播放的频谱（不需要录音权限） -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- 本地音乐：读取设备音频。13+ 用 READ_MEDIA_AUDIO，旧版本用存储权限 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
+    <!-- 扫描设置：读取全部本地目录（含 .lrc 歌词 / 未入库的音频） -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <!-- 桌面歌词：需要「显示在其他应用上层」 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <application
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:label="@string/app_name"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="${applicationId}"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+
+        <!-- 锁屏播放页：浮动透明 Activity，仅占封面+播放条区域，
+             窗口外触摸穿透给系统锁屏（上滑解锁/通知栏不受影响） -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="false"
+            android:theme="@style/LockScreenTheme"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.lock"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|density" />
+
+        <!-- 栖音音乐原生媒体通知 / 媒体会话（替代 audio_service，规避 vivo 拦截 MediaButton 广播） -->
+        <service
+            android:name=".MiuMediaService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
+        <receiver
+            android:name=".MediaActionReceiver"
+            android:exported="false" />
+
+        <!-- 通知封面 content:// 出口：让 vivo 原子随身听 / 原子岛 / 锁屏媒体面板
+             跨进程读得到歌曲封面（私有目录的 file:// URI 它们读不到，上岛就空白）。
+             仅暴露 <缓存>/noti_art/ 下的文件，无敏感数据。 -->
+        <provider
+            android:name=".NotiArtProvider"
+            android:authorities="${applicationId}.notiart"
+            android:exported="true" />
+
+        <!-- 标准 MediaBrowserService：vivo 原子随身听 / 原子岛靠绑定它识别
+             「完整能力」音乐应用，从而开放收藏、队列与跳播（免 root 路径） -->
+        <service
+            android:name=".QiyinBrowser"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- 标准媒体按钮入口：耳机线控 / 蓝牙按键 -->
+        <receiver
+            android:name=".MiuMediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+
+
+
+        <!-- 部分机型 Impeller/Vulkan 会黑屏，回退到 Skia -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Android 11+ 包可见性：不声明就查不到浏览器，
+             更新 / 下载链接的 chooser 会直接失败 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="http"/>
+        </intent>
+    </queries>
+</manifest>
