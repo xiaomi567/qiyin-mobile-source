@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 车机：Android Automotive 非必需（后装车机多为普通 Android 横屏设备） -->
+    <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application>
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="landscape"
+            android:resizeableActivity="true" />
+    </application>
+</manifest>
